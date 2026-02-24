@@ -8,6 +8,7 @@ export {
   createVercelHandler,
   createNetlifyHandler,
   createCloudflareHandler,
+  createLambdaHandler,
   createNodeServer,
   createNodeHandler,
   generateAdapterFiles,
@@ -15,8 +16,15 @@ export {
   type VercelResponse,
   type NetlifyEvent,
   type NetlifyContext,
+  type LambdaEvent,
+  type LambdaContext,
   type NodeServerOptions,
 } from './adapters/index.js';
 
-export type { Platform, GeneratorOptions, GeneratedFile } from './adapters/generator.js';
+export type {
+  Platform,
+  GeneratorOptions,
+  GeneratedFile,
+  LambdaFramework,
+} from './adapters/generator.js';
 export type { CloudflareAdapterConfig } from './adapters/cloudflare.js';
