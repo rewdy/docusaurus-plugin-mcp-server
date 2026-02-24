@@ -134,6 +134,91 @@ export default {
 
 </details>
 
+<details>
+<summary><strong>AWS Lambda (API Gateway v1)</strong></summary>
+
+Create `lambda/mcp.js`:
+
+```javascript
+import { createLambdaHandler } from 'docusaurus-plugin-mcp-server/adapters';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.join(__dirname, '..');
+
+export const handler = createLambdaHandler({
+  docsPath: path.join(projectRoot, 'build/mcp/docs.json'),
+  indexPath: path.join(projectRoot, 'build/mcp/search-index.json'),
+  name: 'my-docs',
+  baseUrl: 'https://docs.example.com',
+});
+```
+
+**SAM (`template.yaml`):**
+
+```yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  McpFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda/mcp.handler
+      Runtime: nodejs20.x
+      Events:
+        McpApi:
+          Type: Api
+          Properties:
+            Path: /mcp
+            Method: ANY
+```
+
+Deploy with [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html):
+
+```bash
+sam build && sam deploy --guided
+```
+
+**Serverless Framework (`serverless.yml`):**
+
+```yaml
+service: my-docs-mcp
+provider:
+  name: aws
+  runtime: nodejs20.x
+functions:
+  mcp:
+    handler: lambda/mcp.handler
+    events:
+      - httpApi:
+          path: /mcp
+          method: ANY
+```
+
+Deploy:
+
+```bash
+npx serverless deploy
+```
+
+The `generateAdapterFiles` helper can scaffold either IaC config for you:
+
+```javascript
+import { generateAdapterFiles } from 'docusaurus-plugin-mcp-server/adapters';
+
+// SAM (default)
+const files = generateAdapterFiles({ platform: 'lambda', name: 'my-docs', baseUrl: 'https://docs.example.com' });
+
+// Serverless Framework
+const files = generateAdapterFiles({ platform: 'lambda', name: 'my-docs', baseUrl: 'https://docs.example.com', lambdaFramework: 'serverless' });
+
+// Terraform
+const files = generateAdapterFiles({ platform: 'lambda', name: 'my-docs', baseUrl: 'https://docs.example.com', lambdaFramework: 'terraform' });
+```
+
+</details>
+
 ### 3. Build and Deploy
 
 ```bash
@@ -401,7 +486,7 @@ The plugin operates in two phases:
 
 - **Full-text Search** - FlexSearch-powered search with relevance ranking
 - **Page Retrieval** - Get complete page content as clean markdown
-- **Platform Adapters** - Pre-built adapters for Vercel, Netlify, and Cloudflare Workers
+- **Platform Adapters** - Pre-built adapters for Vercel, Netlify, Cloudflare Workers, and AWS Lambda
 - **CORS Support** - All adapters include CORS headers for browser-based clients
 - **Build-time Processing** - Extracts content from rendered HTML, capturing React component output
 - **Zero Runtime Docusaurus Dependency** - The MCP server runs independently
@@ -494,6 +579,7 @@ import {
   createVercelHandler,
   createNetlifyHandler,
   createCloudflareHandler,
+  createLambdaHandler,
   generateAdapterFiles,
 } from 'docusaurus-plugin-mcp-server/adapters';
 ```
