@@ -36,6 +36,7 @@ function resolveOptions(options: McpServerPluginOptions): ResolvedPluginOptions 
 interface ProcessHtmlOptions {
   contentSelectors: string[];
   excludeSelectors: string[];
+  excludeTags: string[];
   minContentLength: number;
 }
 
@@ -52,6 +53,7 @@ async function processHtmlFile(
     const extractOptions: ExtractContentOptions = {
       contentSelectors: options.contentSelectors,
       excludeSelectors: options.excludeSelectors,
+      excludeTags: options.excludeTags,
     };
     const extracted = await extractContent(htmlPath, extractOptions);
 
@@ -132,6 +134,7 @@ export default function mcpServerPlugin(
       const processOptions: ProcessHtmlOptions = {
         contentSelectors: resolvedOptions.contentSelectors,
         excludeSelectors: resolvedOptions.excludeSelectors,
+        excludeTags: resolvedOptions.excludeTagsFromContent,
         minContentLength: resolvedOptions.minContentLength,
       };
 

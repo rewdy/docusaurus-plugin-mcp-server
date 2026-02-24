@@ -44,6 +44,25 @@ export interface McpServerPluginOptions {
    * - '@myorg/glean-search' (npm package)
    */
   search?: string;
+
+  /**
+   * HTML tag names to strip from content before indexing.
+   *
+   * Use this to exclude tags whose serialized form would produce tokens too
+   * large for FlexSearch to handle without OOM:
+   *
+   * - 'img': If docusaurus is configured to include base64-encoded images in
+   * the HTML, the resulting content can contain very large base64 strings that
+   * cause FlexSearch to run out of memory during indexing.
+   *
+   * - 'svg': Path/coordinate data can be hundreds of KB of unbroken text with
+   *   no search value.
+   *
+   * Default: [] (no additional tags excluded, preserving backward compatibility).
+   *
+   * Example: `['img', 'svg']`
+   */
+  excludeTagsFromContent?: string[];
 }
 
 /**
@@ -63,6 +82,8 @@ export interface ResolvedPluginOptions {
   indexers: string[] | false | undefined;
   /** Search provider module */
   search: string;
+  /** HTML tag names to strip from content before indexing. Default: [] */
+  excludeTagsFromContent: string[];
 }
 
 /**
@@ -247,4 +268,5 @@ export const DEFAULT_OPTIONS: ResolvedPluginOptions = {
   excludeRoutes: ['/404*', '/search*'],
   indexers: undefined, // Default: ['flexsearch'] applied at runtime
   search: 'flexsearch',
+  excludeTagsFromContent: [],
 };

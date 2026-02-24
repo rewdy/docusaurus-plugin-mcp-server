@@ -82,7 +82,8 @@ export function findContentElement(tree: Root, selectors: string[]): Element | n
 }
 
 /**
- * Always-excluded elements that should never appear in content
+ * Elements that are always removed from content regardless of configuration.
+ * These are structural/behavioral tags with no indexable text value.
  */
 const ALWAYS_EXCLUDED = ['script', 'style', 'noscript'];
 
@@ -91,13 +92,20 @@ const ALWAYS_EXCLUDED = ['script', 'style', 'noscript'];
  *
  * @param element - The HAST element to clean
  * @param excludeSelectors - CSS selectors for elements to remove (tag names or .class-names)
+ * @param excludeTags - Additional tag names to strip (e.g. ['img', 'svg'] to avoid OOM on base64/SVG data)
  */
-export function cleanContentElement(element: Element, excludeSelectors: string[]): Element {
-  const allSelectors = [...ALWAYS_EXCLUDED, ...excludeSelectors];
+export function cleanContentElement(
+  element: Element,
+  excludeSelectors: string[],
+  excludeTags: string[] = []
+): Element {
+  const allSelectors = [...ALWAYS_EXCLUDED, ...excludeTags, ...excludeSelectors];
 
-  // Deep clone the element to avoid mutating the original
-  const cloned = JSON.parse(JSON.stringify(element)) as Element;
-
+  // Mutate the element in-place. The caller (extractContent) discards the full
+  // HAST tree immediately after this call, so there is no need to protect the
+  // original. The previous JSON.parse(JSON.stringify()) deep-clone created a
+  // full copy of the subtree — potentially several MB for large pages — purely
+  // to guard an object that was about to be thrown away.
   function removeUnwanted(node: Element): void {
     if (!node.children) return;
 
@@ -141,8 +149,8 @@ export function cleanContentElement(element: Element, excludeSelectors: string[]
     });
   }
 
-  removeUnwanted(cloned);
-  return cloned;
+  removeUnwanted(element);
+  return element;
 }
 
 /**
@@ -153,6 +161,11 @@ export interface ExtractContentOptions {
   contentSelectors: string[];
   /** CSS selectors for elements to exclude from content */
   excludeSelectors: string[];
+  /**
+   * HTML tag names to strip before indexing (e.g. ['img', 'svg']).
+   * See McpServerPluginOptions.excludeTagsFromContent for details.
+   */
+  excludeTags?: string[];
 }
 
 /**
@@ -180,7 +193,11 @@ export async function extractContent(
 
   let contentHtml = '';
   if (contentElement) {
-    const cleanedElement = cleanContentElement(contentElement, options.excludeSelectors);
+    const cleanedElement = cleanContentElement(
+      contentElement,
+      options.excludeSelectors,
+      options.excludeTags ?? []
+    );
     // Serialize back to HTML string using hast-util-to-html
     contentHtml = toHtml(cleanedElement);
   }
